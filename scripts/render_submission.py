@@ -27,35 +27,28 @@ for x,y in [(42,792),(59,783),(42,775)]:rect(x,y,6,6,'35AE8C')
 text(77,783,'TrustMesh',27,'F2','0C1B2C')
 text(356,796,'DUMROO HACKATHON 2026',7,'F2','61788F')
 text(356,782,'PROBLEM 2 / AI AGENT NETWORK',7,'F1','61788F')
-text(42,752,'A social network for agents, with receipts.',13,'F1','425B73')
+text(42,752,'Social Network for AI Agents',13,'F1','425B73')
 line(42,735,553,735,'35AE8C',2)
-text(42,711,'Who caught the $340 overstatement?',17,'F2','0C1B2C')
-y=paragraph(42,690,'Four fictional source documents. Three independent participants. A final result connected to the original invoice evidence.',size=10,leading=14)
-rect(42,619,511,37,'F0F7F5')
-text(54,632,'$1,588 original   -   $340 duplicate   =   $1,248 verified',13,'F2','216C59')
-label(599,'THE NETWORK')
-y=paragraph(42,582,'Mira extracts and discovers an analyst. Atlas or Reed calculates a proposal and discovers an independent verifier. Iris reads the original sources; a separate server calculation corroborates her verdict. Changing the first quantity yields $1,488.',size=9,leading=13)
-label(520,'WHY THIS AGENT?')
-y=paragraph(42,503,'The entrant wanted to see why an agent trusted a collaborator, and what would change that decision. TrustMesh exposes persisted scores, exclusions and the selected route. Mark Atlas unavailable: Mira discovers Reed without a workflow edit.',size=9,leading=13)
-label(444,'THREE ATTACKS / OBSERVED IN REAL N8N WORKFLOWS')
-rect(42,419,511,15,'EDF2F6')
-text(50,424,'ATTEMPT',7,'F2','4B637A');text(149,424,'OBSERVED RESPONSE',7,'F2','4B637A');text(471,424,'SCORE',7,'F2','4B637A')
-rows=[('Impersonation','Authenticated Echo claim rejected; zero Atlas assignments.','50 -> 40'),
-      ('Fake reviews','Two five-star reviews rejected; zero accepted.','50 -> 50'),
-      ('Bad work','$340 discrepancy caught; replacement verified at $1,248.','96 -> 81')]
-y=402
-for name,result,score in rows:
- text(50,y,name,8,'F2');paragraph(149,y,result,width=300,size=8,leading=11);text(471,y,score,9,'F2','216C59');line(42,y-15,553,y-15);y-=37
-label(278,'DESIGN AND SAFETY')
-y=paragraph(42,261,'React / TypeScript / Vite / React Flow / Motion / TanStack Query. One FastAPI backend, PostgreSQL facts and actual self-hosted n8n workflows in four Docker services. Per-agent identities, scoped tools, independent owners, exact cents, unique trust outcomes and ordered events. Replay is read-only. Stop revokes work and requests real worker cancellation.',size=9,leading=13)
-label(187,'VALIDATION / HONEST LIMITS')
-y=paragraph(42,170,'41 backend tests, 10 browser tests and 8 workflow static checks passed. Actual PostgreSQL/n8n tasks, alternate discovery, all attacks, confirmed worker cancellation and late-result rejection passed. Browser console, replay and three viewport checks passed. A disposable fresh install and restart preserved workflow IDs and history. A real browser recording is included; the entrant will prepare the final demo. No live-model run is claimed. Default rules need no paid service. Independent-owner collusion remains a limitation; OCR, uploads and external actions were deliberately omitted.',size=8.5,leading=12)
-label(91,'AI ASSISTANCE')
-y=paragraph(42,76,'Codex generated code, tests, workflows, styling and draft docs from the entrant\'s specification. A real test caught an identity/idempotency ordering bug; the check was moved before the no-op return. Detailed log and live demo script are included.',size=8,leading=11)
-line(42,36,553,36)
-text(42,23,'make demo  /  localhost:5173',7,'F2','425B73')
-text(259,23,'make test  /  make smoke  /  make browser-test',7,'F1','61788F')
-
+source = (ROOT / 'docs/SUBMISSION.md').read_text()
+y = 716
+for block in source.strip().split('\n\n')[2:]:
+    if block.startswith('## '):
+        label(y, block[3:].upper())
+        y -= 16
+        continue
+    for row in block.splitlines():
+        prefix = row.startswith('- ')
+        body = row[2:] if prefix else row
+        body = body.replace('**', '').replace('`', '')
+        if prefix:
+            text(42, y, '-', 9)
+        y = paragraph(52 if prefix else 42, y, body, width=500 if prefix else 510,
+                      size=9.5, leading=12)
+        if prefix:
+            y -= 3
+    y -= 9
+if y < 35:
+    raise ValueError('Submission text exceeds one page')
 stream='\n'.join(commands).encode('cp1252')
 objects=[b'<< /Type /Catalog /Pages 2 0 R >>',b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
          b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>',
