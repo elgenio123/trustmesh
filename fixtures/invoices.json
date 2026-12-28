@@ -1,0 +1,6 @@
+[
+  {"ref":"A","text":"Invoice: INV-101\nSupplier: Cedar Desk Demo\nCategory: Workspace\nQuantity: 3\nUnit price: 240.00\nCurrency: USD"},
+  {"ref":"B","text":"Invoice: INV-102\nSupplier: Indigo Ink Demo\nCategory: Printing\nQuantity: 8\nUnit price: 42.50\nCurrency: USD"},
+  {"ref":"C","text":"Invoice: INV-103\nSupplier: Swift Route Demo\nCategory: Transport\nQuantity: 4\nUnit price: 47.00\nCurrency: USD"},
+  {"ref":"D","text":"Invoice: INV-102\nSupplier: Indigo Ink Demo\nCategory: Printing\nQuantity: 8\nUnit price: 42.50\nCurrency: USD"}
+]

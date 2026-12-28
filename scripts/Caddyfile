@@ -1,0 +1,24 @@
+{
+	admin off
+	default_sni {$TRUSTMESH_ELASTIC_IP}
+}
+
+{$TRUSTMESH_ELASTIC_IP} {
+	tls {
+		issuer acme https://acme-v02.api.letsencrypt.org/directory {
+			profile shortlived
+		}
+	}
+
+	redir /n8n /n8n/ 308
+	handle_path /n8n/* {
+		@private path /webhook /webhook/* /webhook-test /webhook-test/* /webhook-waiting /webhook-waiting/* /form /form/* /form-test /form-test/* /form-waiting /form-waiting/* /api/v1 /api/v1/* /mcp-server /mcp-server/* /mcp /mcp/* /mcp-test /mcp-test/* /healthz /healthz/* /metrics
+		respond @private 404
+		reverse_proxy n8n:5678 {
+			header_down Set-Cookie "(?i); Path=/($|;)" "; Path=/n8n/${1}"
+		}
+	}
+	handle {
+		reverse_proxy frontend:80
+	}
+}

@@ -1,0 +1,124 @@
+name: trustmesh
+services:
+  postgres:
+    image: postgres:16.11-alpine
+    environment:
+      POSTGRES_USER: trustmesh
+      POSTGRES_DB: trustmesh
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run make demo first}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/01-n8n.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U trustmesh -d trustmesh']
+      interval: 3s
+      timeout: 3s
+      retries: 25
+    networks: [mesh]
+    restart: unless-stopped
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:3.7.6
+    entrypoint: [/bin/sh, /trustmesh/n8n-entrypoint.sh]
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: '5432'
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: trustmesh
+      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      N8N_INSTANCE_OWNER_MANAGED_BY_ENV: 'true'
+      N8N_INSTANCE_OWNER_EMAIL: ${TRUSTMESH_LOGIN_EMAIL:-hackathon@test.com}
+      N8N_INSTANCE_OWNER_FIRST_NAME: TrustMesh
+      N8N_INSTANCE_OWNER_LAST_NAME: Operator
+      N8N_INSTANCE_OWNER_PASSWORD_HASH: ${N8N_OWNER_HASH:?Generate the owner hash with make demo}
+      N8N_HOST: localhost
+      N8N_PROTOCOL: http
+      N8N_SECURE_COOKIE: 'false'
+      N8N_DIAGNOSTICS_ENABLED: 'false'
+      N8N_VERSION_NOTIFICATIONS_ENABLED: 'false'
+      N8N_TEMPLATES_ENABLED: 'false'
+      N8N_PERSONALIZATION_ENABLED: 'false'
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: 'true'
+      N8N_COMMUNITY_PACKAGES_ENABLED: 'false'
+      EXECUTIONS_DATA_SAVE_ON_ERROR: all
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: all
+      EXECUTIONS_DATA_PRUNE: 'true'
+      EXECUTIONS_DATA_MAX_AGE: '24'
+      EXECUTIONS_DATA_PRUNE_MAX_COUNT: '500'
+      EXECUTIONS_TIMEOUT: '120'
+      EXECUTIONS_TIMEOUT_MAX: '140'
+      GENERIC_TIMEZONE: Africa/Kigali
+      TZ: Africa/Kigali
+    ports: ['127.0.0.1:${N8N_PORT:-5678}:5678']
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./.local/n8n:/trustmesh-local:ro
+      - ./scripts/n8n-entrypoint.sh:/trustmesh/n8n-entrypoint.sh:ro
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "if(!require('fs').existsSync('/tmp/trustmesh-ready'))process.exit(1);fetch('http://127.0.0.1:5678/healthz/readiness').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+      start_period: 90s
+    networks: [mesh, n8n_access]
+    restart: unless-stopped
+  backend:
+    image: trustmesh-backend:local
+    build: {context: ., dockerfile: backend/Dockerfile}
+    environment:
+      DATABASE_URL: postgresql+psycopg://trustmesh:${POSTGRES_PASSWORD}@postgres:5432/trustmesh
+      LOCAL_DIR: /app/.local
+      N8N_URL: http://n8n:5678
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-}
+      N8N_PORT: ${N8N_PORT:-5678}
+    volumes: ['./.local:/app/.local']
+    depends_on:
+      postgres: {condition: service_healthy}
+      n8n: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [mesh, inference]
+    restart: unless-stopped
+  frontend:
+    build: {context: ./frontend}
+    environment:
+      TRUSTMESH_PUBLIC_SCHEME: http
+    ports: ['127.0.0.1:${TRUSTMESH_PORT:-5173}:80']
+    depends_on:
+      backend: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, wget, -q, --spider, http://127.0.0.1/healthz]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [mesh, frontend_access]
+    restart: unless-stopped
+  browser-tests:
+    user: "${TRUSTMESH_UID:-1000}:${TRUSTMESH_GID:-1000}"
+    profiles: [test]
+    build: {context: ., dockerfile: frontend/Dockerfile.test}
+    environment:
+      TRUSTMESH_URL: http://frontend
+      TRUSTMESH_LOGIN_EMAIL: ${TRUSTMESH_LOGIN_EMAIL:-}
+      TRUSTMESH_LOGIN_PASSWORD: ${TRUSTMESH_LOGIN_PASSWORD:-}
+    volumes:
+      - ./docs/evidence:/app/docs/evidence
+    depends_on:
+      frontend: {condition: service_healthy}
+    networks: [mesh]
+
+networks:
+  mesh: {internal: true}
+  frontend_access: {driver: bridge}
+  n8n_access: {driver: bridge}
+  inference: {}
+volumes:
+  postgres_data:
+  n8n_data:

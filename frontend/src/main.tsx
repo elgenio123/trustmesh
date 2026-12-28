@@ -1,0 +1,10 @@
+import React from 'react'
+import ReactDOM from 'react-dom/client'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MotionConfig } from 'motion/react'
+import '@fontsource-variable/inter'
+import '@xyflow/react/dist/style.css'
+import './index.css'
+import { AuthGate } from './components/AuthGate'
+const client=new QueryClient({defaultOptions:{queries:{retry:1,refetchOnWindowFocus:false}}})
+ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><QueryClientProvider client={client}><MotionConfig reducedMotion="user"><AuthGate/></MotionConfig></QueryClientProvider></React.StrictMode>)

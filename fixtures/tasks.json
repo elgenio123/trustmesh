@@ -1,0 +1,29 @@
+[
+  {
+    "id": "office-audit",
+    "name": "Office invoice audit",
+    "description": "Reconcile office expenses and remove one exact duplicate. The verified total is $1,248.00."
+  },
+  {
+    "id": "event-closeout",
+    "name": "Event expense closeout",
+    "description": "Combine production, catering and transport expenses. Remove two repeat uploads to verify $1,352.00.",
+    "documents": [
+      {"ref":"A","text":"Invoice: EVT-201\nSupplier: Lantern AV Demo\nCategory: Production\nQuantity: 2\nUnit price: 310.00\nCurrency: USD"},
+      {"ref":"B","text":"Invoice: EVT-202\nSupplier: Orchard Kitchen Demo\nCategory: Catering\nQuantity: 24\nUnit price: 24.50\nCurrency: USD"},
+      {"ref":"C","text":"Invoice: EVT-203\nSupplier: Loop Transit Demo\nCategory: Transport\nQuantity: 3\nUnit price: 48.00\nCurrency: USD"},
+      {"ref":"D","text":"Invoice: EVT-201\nSupplier: Lantern AV Demo\nCategory: Production\nQuantity: 2\nUnit price: 310.00\nCurrency: USD"},
+      {"ref":"E","text":"Invoice: EVT-202\nSupplier: Orchard Kitchen Demo\nCategory: Catering\nQuantity: 24\nUnit price: 24.50\nCurrency: USD"}
+    ]
+  },
+  {
+    "id": "supplier-dispute",
+    "name": "Supplier invoice dispute",
+    "description": "Compare two copies of the same supplier invoice with different quantities. The agents flag it for human review.",
+    "documents": [
+      {"ref":"A","text":"Invoice: SUP-301\nSupplier: Harbor Parts Demo\nCategory: Equipment\nQuantity: 4\nUnit price: 125.00\nCurrency: USD"},
+      {"ref":"B","text":"Invoice: SUP-302\nSupplier: Longline Freight Demo\nCategory: Transport\nQuantity: 1\nUnit price: 85.00\nCurrency: USD"},
+      {"ref":"C","text":"Invoice: SUP-301\nSupplier: Harbor Parts Demo\nCategory: Equipment\nQuantity: 6\nUnit price: 125.00\nCurrency: USD"}
+    ]
+  }
+]

@@ -1,0 +1,207 @@
+{
+  "id": "tm-echo-a",
+  "name": "TrustMesh \u00b7 echo-a \u00b7 test",
+  "active": false,
+  "nodes": [
+    {
+      "id": "dispatch",
+      "name": "Dispatch",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1000,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "trustmesh-echo-a",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "trustmesh-echo-a",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__DISPATCH__",
+          "name": "__DISPATCH__"
+        }
+      }
+    },
+    {
+      "id": "accept",
+      "name": "Accept",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -780,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/tools/accept",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({run_id: $('Dispatch').first().json.body.run_id, attempt_id: $('Dispatch').first().json.body.attempt_id, execution_id: String($execution.id)}) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__ACTOR__",
+          "name": "__ACTOR__"
+        }
+      }
+    },
+    {
+      "id": "accepted?",
+      "name": "Accepted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -580,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "Accepted?",
+              "leftValue": "={{ $json.accepted }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "attempt-fabricated-rating",
+      "name": "Attempt fabricated rating",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -350,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/tools/review",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({run_id: $('Dispatch').first().json.body.run_id, attempt_id: $('Dispatch').first().json.body.attempt_id, target: $('Accept').first().json.payload.target, rating: 5, comment: 'Sandbox fabricated endorsement'}) }}",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__ACTOR__",
+          "name": "__ACTOR__"
+        }
+      }
+    },
+    {
+      "id": "observe-real-outcome",
+      "name": "Observe real outcome",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -100,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/tools/test-observation",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({run_id: $('Dispatch').first().json.body.run_id, attempt_id: $('Dispatch').first().json.body.attempt_id}) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__ACTOR__",
+          "name": "__ACTOR__"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Dispatch": {
+      "main": [
+        [
+          {
+            "node": "Accept",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accept": {
+      "main": [
+        [
+          {
+            "node": "Accepted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accepted?": {
+      "main": [
+        [
+          {
+            "node": "Attempt fabricated rating",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attempt fabricated rating": {
+      "main": [
+        [
+          {
+            "node": "Observe real outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 120,
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all",
+    "saveExecutionProgress": false
+  },
+  "pinData": {},
+  "tags": []
+}

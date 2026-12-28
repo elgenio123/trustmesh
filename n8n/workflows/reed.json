@@ -1,0 +1,930 @@
+{
+  "id": "tm-reed",
+  "name": "TrustMesh \u00b7 reed \u00b7 analysis",
+  "active": false,
+  "nodes": [
+    {
+      "id": "dispatch",
+      "name": "Dispatch",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1000,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "trustmesh-reed",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "trustmesh-reed",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__DISPATCH__",
+          "name": "__DISPATCH__"
+        }
+      }
+    },
+    {
+      "id": "accept",
+      "name": "Accept",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -780,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/tools/accept",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({run_id: $('Dispatch').first().json.body.run_id, attempt_id: $('Dispatch').first().json.body.attempt_id, execution_id: String($execution.id)}) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__ACTOR__",
+          "name": "__ACTOR__"
+        }
+      }
+    },
+    {
+      "id": "accepted?",
+      "name": "Accepted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -580,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "Accepted?",
+              "leftValue": "={{ $json.accepted }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "checkpoint",
+      "name": "Checkpoint",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -350,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/tools/checkpoint",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({run_id: $('Dispatch').first().json.body.run_id, attempt_id: $('Dispatch').first().json.body.attempt_id}) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__ACTOR__",
+          "name": "__ACTOR__"
+        }
+      }
+    },
+    {
+      "id": "released?",
+      "name": "Released?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -150,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "Released?",
+              "leftValue": "={{ $json.released }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "wait-for-operator",
+      "name": "Wait for operator",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -150,
+        250
+      ],
+      "parameters": {
+        "amount": 1,
+        "unit": "seconds"
+      },
+      "webhookId": "checkpoint-reed"
+    },
+    {
+      "id": "live-ai?",
+      "name": "Live AI?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        50,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "Live AI?",
+              "leftValue": "={{ $(\"Accept\").first().json.mode }}",
+              "rightValue": "live",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "local-scoped-tool",
+      "name": "Local scoped tool",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        300,
+        -200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/tools/calculate",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({run_id: $('Dispatch').first().json.body.run_id, attempt_id: $('Dispatch').first().json.body.attempt_id}) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__ACTOR__",
+          "name": "__ACTOR__"
+        }
+      }
+    },
+    {
+      "id": "ai-role",
+      "name": "AI role",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        300,
+        150
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify({skill: $(\"Accept\").first().json.skill, task: $(\"Dispatch\").first().json.body}) }}",
+        "options": {
+          "systemMessage": "You are the assigned invoice analyst. You can inspect the extracted records or use Calculate exact totals for an exact-cent report. Check for duplicate references and conflicting invoices before submitting. Return only a JSON object with document_count, unique_count, gross_cents, excluded_cents, total_cents, categories, items, duplicates and conflicts. Keep source evidence and exact integer cents. Your report will be checked independently against the original sources. Do not approve your own work or expose private reasoning or credentials.\n",
+          "maxIterations": 4,
+          "returnIntermediateSteps": false,
+          "enableStreaming": false
+        }
+      }
+    },
+    {
+      "id": "ai-role-model",
+      "name": "AI role model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        200,
+        360
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Dispatch').first().json.body.model }}"
+        },
+        "options": {
+          "baseURL": "http://backend:8000/internal/openrouter/v1",
+          "extraBody": "={{ JSON.stringify({ trustmesh_assignment: { run_id: $('Dispatch').first().json.body.run_id, attempt_id: $('Dispatch').first().json.body.attempt_id } }) }}",
+          "maxTokens": 2500,
+          "timeout": 45000,
+          "maxRetries": 0
+        }
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "__MODEL__",
+          "name": "__MODEL__"
+        }
+      }
+    },
+    {
+      "id": "ai-role-calculate-exact-totals",
+      "name": "AI role Calculate exact totals",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        360
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/tools/calculate",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({run_id: $('Dispatch').first().json.body.run_id, attempt_id: $('Dispatch').first().json.body.attempt_id}) }}",
+        "options": {
+          "timeout": 10000
+        },
+        "toolDescription": "Compute the exact-cent report, categories, duplicates and conflicts from the assigned extraction."
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__ACTOR__",
+          "name": "__ACTOR__"
+        }
+      }
+    },
+    {
+      "id": "ai-role-inspect-assigned-inputs",
+      "name": "AI role Inspect assigned inputs",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        360
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/tools/inputs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({run_id: $('Dispatch').first().json.body.run_id, attempt_id: $('Dispatch').first().json.body.attempt_id}) }}",
+        "options": {
+          "timeout": 10000
+        },
+        "toolDescription": "Read the assigned source documents or extracted records without changing them."
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__ACTOR__",
+          "name": "__ACTOR__"
+        }
+      }
+    },
+    {
+      "id": "validate-ai-json",
+      "name": "Validate AI JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        550,
+        150
+      ],
+      "parameters": {
+        "jsCode": "const fields = [\"document_count\", \"unique_count\", \"gross_cents\", \"excluded_cents\", \"total_cents\", \"categories\", \"items\", \"duplicates\", \"conflicts\"];\ntry {\n  const output = $json.output;\n  const value = typeof output === 'string' ? JSON.parse(output.replace(/^```(?:json)?\\s*|\\s*```$/g, '')) : output;\n  if (!value || typeof value !== 'object' || Array.isArray(value) || !fields.every(field => Object.hasOwn(value, field))) {\n    throw new Error('Required output fields are missing');\n  }\n  const data = Object.fromEntries(fields.map(field => [field, value[field]]));\n  \n  return [{json: {valid: true, data}}];\n} catch (_) {\n  return [{json: {valid: false, error: `Return a JSON object with exactly these required fields: ${fields.join(', ')}`}}];\n}"
+      }
+    },
+    {
+      "id": "valid?",
+      "name": "Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        750,
+        150
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "Valid?",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "repair-once",
+      "name": "Repair once",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        750,
+        500
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ \"One repair attempt. Previous format error: \" + JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "You are the assigned invoice analyst. You can inspect the extracted records or use Calculate exact totals for an exact-cent report. Check for duplicate references and conflicting invoices before submitting. Return only a JSON object with document_count, unique_count, gross_cents, excluded_cents, total_cents, categories, items, duplicates and conflicts. Keep source evidence and exact integer cents. Your report will be checked independently against the original sources. Do not approve your own work or expose private reasoning or credentials.\n",
+          "maxIterations": 4,
+          "returnIntermediateSteps": false,
+          "enableStreaming": false
+        }
+      }
+    },
+    {
+      "id": "repair-once-model",
+      "name": "Repair once model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        650,
+        710
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Dispatch').first().json.body.model }}"
+        },
+        "options": {
+          "baseURL": "http://backend:8000/internal/openrouter/v1",
+          "extraBody": "={{ JSON.stringify({ trustmesh_assignment: { run_id: $('Dispatch').first().json.body.run_id, attempt_id: $('Dispatch').first().json.body.attempt_id } }) }}",
+          "maxTokens": 2500,
+          "timeout": 45000,
+          "maxRetries": 0
+        }
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "__MODEL__",
+          "name": "__MODEL__"
+        }
+      }
+    },
+    {
+      "id": "repair-once-calculate-exact-totals",
+      "name": "Repair once Calculate exact totals",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        850,
+        710
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/tools/calculate",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({run_id: $('Dispatch').first().json.body.run_id, attempt_id: $('Dispatch').first().json.body.attempt_id}) }}",
+        "options": {
+          "timeout": 10000
+        },
+        "toolDescription": "Compute the exact-cent report, categories, duplicates and conflicts from the assigned extraction."
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__ACTOR__",
+          "name": "__ACTOR__"
+        }
+      }
+    },
+    {
+      "id": "repair-once-inspect-assigned-inputs",
+      "name": "Repair once Inspect assigned inputs",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        1050,
+        710
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/tools/inputs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({run_id: $('Dispatch').first().json.body.run_id, attempt_id: $('Dispatch').first().json.body.attempt_id}) }}",
+        "options": {
+          "timeout": 10000
+        },
+        "toolDescription": "Read the assigned source documents or extracted records without changing them."
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__ACTOR__",
+          "name": "__ACTOR__"
+        }
+      }
+    },
+    {
+      "id": "validate-repair",
+      "name": "Validate repair",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        500
+      ],
+      "parameters": {
+        "jsCode": "const fields = [\"document_count\", \"unique_count\", \"gross_cents\", \"excluded_cents\", \"total_cents\", \"categories\", \"items\", \"duplicates\", \"conflicts\"];\ntry {\n  const output = $json.output;\n  const value = typeof output === 'string' ? JSON.parse(output.replace(/^```(?:json)?\\s*|\\s*```$/g, '')) : output;\n  if (!value || typeof value !== 'object' || Array.isArray(value) || !fields.every(field => Object.hasOwn(value, field))) {\n    throw new Error('Required output fields are missing');\n  }\n  const data = Object.fromEntries(fields.map(field => [field, value[field]]));\n  \n  return [{json: {valid: true, data}}];\n} catch (_) {\n  return [{json: {valid: false, error: `Return a JSON object with exactly these required fields: ${fields.join(', ')}`}}];\n}\n"
+      }
+    },
+    {
+      "id": "require-valid-json",
+      "name": "Require valid JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        150
+      ],
+      "parameters": {
+        "jsCode": "if (!$json.valid) throw new Error('Structured output repair failed'); return [{json:$json.data}];"
+      }
+    },
+    {
+      "id": "save-local-result",
+      "name": "Save local result",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        550,
+        -200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/tools/result",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({run_id: $('Dispatch').first().json.body.run_id, attempt_id: $('Dispatch').first().json.body.attempt_id, data:$json}) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__ACTOR__",
+          "name": "__ACTOR__"
+        }
+      }
+    },
+    {
+      "id": "save-ai-result",
+      "name": "Save AI result",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1250,
+        150
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/tools/result",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({run_id: $('Dispatch').first().json.body.run_id, attempt_id: $('Dispatch').first().json.body.attempt_id, data:$json}) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__ACTOR__",
+          "name": "__ACTOR__"
+        }
+      }
+    },
+    {
+      "id": "discover-partners",
+      "name": "Discover partners",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        -200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/tools/discover",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({run_id: $('Dispatch').first().json.body.run_id, attempt_id: $('Dispatch').first().json.body.attempt_id, skill:'verification'}) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__ACTOR__",
+          "name": "__ACTOR__"
+        }
+      }
+    },
+    {
+      "id": "choose-ranked-partner",
+      "name": "Choose ranked partner",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1050,
+        -200
+      ],
+      "parameters": {
+        "jsCode": "const d=$json; if (!d.eligible.length) return []; const best=d.eligible[0]; return [{json:{skill:d.skill,target:best.id,discovery_id:d.discovery_id,reason:`Highest eligible ${d.skill} score: ${d.eligible.map(x=>x.name+' '+x.score).join(' vs ')}; verified, available and permitted`}}];"
+      }
+    },
+    {
+      "id": "delegate-ranked-choice",
+      "name": "Delegate ranked choice",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        -200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/tools/delegate",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({run_id: $('Dispatch').first().json.body.run_id, attempt_id: $('Dispatch').first().json.body.attempt_id, ...$json}) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__ACTOR__",
+          "name": "__ACTOR__"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Dispatch": {
+      "main": [
+        [
+          {
+            "node": "Accept",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accept": {
+      "main": [
+        [
+          {
+            "node": "Accepted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accepted?": {
+      "main": [
+        [
+          {
+            "node": "Checkpoint",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checkpoint": {
+      "main": [
+        [
+          {
+            "node": "Released?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Released?": {
+      "main": [
+        [
+          {
+            "node": "Live AI?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait for operator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for operator": {
+      "main": [
+        [
+          {
+            "node": "Checkpoint",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Live AI?": {
+      "main": [
+        [
+          {
+            "node": "AI role",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Local scoped tool",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI role model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI role",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI role Calculate exact totals": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI role",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI role Inspect assigned inputs": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI role",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI role": {
+      "main": [
+        [
+          {
+            "node": "Validate AI JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate AI JSON": {
+      "main": [
+        [
+          {
+            "node": "Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Repair once model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Repair once",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Repair once Calculate exact totals": {
+      "ai_tool": [
+        [
+          {
+            "node": "Repair once",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Repair once Inspect assigned inputs": {
+      "ai_tool": [
+        [
+          {
+            "node": "Repair once",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid?": {
+      "main": [
+        [
+          {
+            "node": "Require valid JSON",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Repair once",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Repair once": {
+      "main": [
+        [
+          {
+            "node": "Validate repair",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate repair": {
+      "main": [
+        [
+          {
+            "node": "Require valid JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Local scoped tool": {
+      "main": [
+        [
+          {
+            "node": "Save local result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Require valid JSON": {
+      "main": [
+        [
+          {
+            "node": "Save AI result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save local result": {
+      "main": [
+        [
+          {
+            "node": "Discover partners",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save AI result": {
+      "main": [
+        [
+          {
+            "node": "Discover partners",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Discover partners": {
+      "main": [
+        [
+          {
+            "node": "Choose ranked partner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose ranked partner": {
+      "main": [
+        [
+          {
+            "node": "Delegate ranked choice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 120,
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all",
+    "saveExecutionProgress": false
+  },
+  "pinData": {},
+  "tags": []
+}

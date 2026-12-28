@@ -1,0 +1,35 @@
+# Used only by scripts/deploy-aws.sh. Caddy terminates TLS on the Elastic IP.
+services:
+  n8n:
+    ports: !reset []
+    environment:
+      N8N_PATH: /n8n/
+      N8N_EDITOR_BASE_URL: https://${TRUSTMESH_ELASTIC_IP:?Deploy with scripts/deploy-aws.sh and an Elastic IP}/n8n/
+      N8N_WEBHOOK_URL: http://n8n:5678/
+      N8N_PROTOCOL: https
+      N8N_PROXY_HOPS: '1'
+      N8N_SECURE_COOKIE: 'true'
+  frontend:
+    ports: !reset []
+    environment:
+      TRUSTMESH_PUBLIC_SCHEME: https
+  backend:
+    environment:
+      N8N_PORTAL_URL: /n8n/home/workflows
+      # The backend stays private. Nginx writes the scheme itself.
+      FORWARDED_ALLOW_IPS: '*'
+  https:
+    image: caddy:2.11.9-alpine
+    environment:
+      TRUSTMESH_ELASTIC_IP: ${TRUSTMESH_ELASTIC_IP:?Deploy with scripts/deploy-aws.sh and an Elastic IP}
+    ports: ['0.0.0.0:80:80', '0.0.0.0:443:443']
+    volumes:
+      - ./scripts/Caddyfile:/etc/caddy/Caddyfile:ro
+      - https_data:/data
+    depends_on:
+      frontend: {condition: service_healthy}
+    networks: [frontend_access, n8n_access]
+    restart: unless-stopped
+
+volumes:
+  https_data:

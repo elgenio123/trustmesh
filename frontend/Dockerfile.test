@@ -1,0 +1,9 @@
+FROM mcr.microsoft.com/playwright:v1.57.0-noble
+WORKDIR /app/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend .
+COPY scripts/capture_demo.mjs ./capture-demo.mjs
+RUN mkdir -p /app/docs/evidence && chown -R pwuser:pwuser /app
+USER pwuser
+CMD ["npm","run","test:e2e"]
